@@ -99,3 +99,31 @@ for(let j=Math.floor((now-onlineStart)/500)+1;j<=105;j++){
 }
 assert(used);console.log('Rush reproduced on remote board.');
 console.log('Online jump and flip accepted.');
+
+// Reproduce the first Fuse Rail using the room's real input queue and tick clock.
+code=(await send(0,'create')).code;
+await send(1,'join');
+await send(1,'ready',{ready:true});
+const railStart=(await send(0,'start')).start;
+let pressed=false,lit=false;
+for(let ms=250;ms<=16000;ms+=100){
+ now=railStart+ms;
+ let r=(await send(0)).people[0].r;
+ if(!pressed&&r.fuseEnd&&r.fuseEnd-r.x<=10){
+  assert.equal(r.fuseEnd,212);
+  const move={start:railStart,events:[[1,r.tick,0]]};
+  const jumped=(await send(0,'sync',move)).people[0].r;
+  assert(jumped.fuseJump&&jumped.air>0);
+  assert.equal(jumped.boost,0);
+  assert.equal(jumped.fuses,0);
+  await send(0,'sync',move);
+  pressed=true;
+ }
+ if(r.fuses){
+  assert.equal(r.fuses,1);assert.equal(r.energy,100);assert(r.boost>0);
+  assert.deepEqual((await send(1)).people[0].r,r);
+  lit=true;break;
+ }
+}
+assert(pressed&&lit);
+console.log('Fuse Rail clear matched the guest after duplicate input replay.');

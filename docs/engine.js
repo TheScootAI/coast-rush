@@ -2,9 +2,10 @@ const courses=[['Golden Gate',1000,17],['Sunset Sprint',1250,19],['Midnight Mile
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const height=r=>r.air>0?4*(r.air/r.jump)*(1-r.air/r.jump):0;
 const hz=60;
-const PAD=0,CONE=1,RAIL=2,RING=3,RAMP=4,BARREL=5,BLOCK=6,TENTACLE=7,SHIELD=8,MAGNET=9;
+const PAD=0,CONE=1,RAIL=2,RING=3,RAMP=4,BARREL=5,BLOCK=6,TENTACLE=7,SHIELD=8,MAGNET=9,FUSE=10,GATE=11;
+const FUSE_LENGTH=48;
 const KRAKEN_HP=5;
-const isHazard=type=>type===CONE||type===RAIL||type===BARREL||type===BLOCK||type===TENTACLE;
+const isHazard=type=>type===CONE||type===RAIL||type===BARREL||type===BLOCK||type===TENTACLE||type===GATE;
 const gateLane=(a,tick)=>a.type===BARREL?a.l+.5+.5*Math.sin(a.phase+tick*.053):a.l;
 function generate(level,seed){
  const rand=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(n*seed/4294967296)};
@@ -43,6 +44,14 @@ function generate(level,seed){
  let previous=2;
  for(let n=0,x=134;x<end-48;n++){
   if(n%6===0&&x<end-96){fork(x);x+=30}
+  // A clear run-in and a safe ring route opposite every Fuse Rail.
+  if(n%8===0&&x<end-135){
+   const rail=n===0?2:(previous+1+rand(3))%4;
+   place(x,rail,FUSE);
+   for(let k=0;k<3;k++)place(x+9+13*k,rail^2,RING);
+   place(x+FUSE_LENGTH,rail,GATE);
+   x+=FUSE_LENGTH+32;
+  }
   let line=(previous+1+rand(3))%4,other=(line+2)%4;
   const kind=(n+level)%6;
   if(kind===0){
@@ -96,13 +105,26 @@ function generate(level,seed){
 function newRider(i){
  return {i,l:i,goal:i,x:0,v:0,tick:0,air:0,jump:0,boost:0,hit:0,land:0,index:0,done:0,
   energy:0,rush:0,trick:0,spin:0,ramp:false,cleared:false,combo:0,chain:0,peak:0,
+  fuseEnd:0,fuseLane:-1,fuseJump:false,fuses:0,fireworkTick:0,
   shield:0,magnet:0,strikes:0,lastStrike:0,clears:0,rings:0,flips:0,perfects:0,smashes:0,rushes:0,style:0};
 }
 function turbo(r){
  r.boost=r.i===2?1.9:1.4;
  r.hit=0;
 }
+// Estimate the safe part of the jump arc. Only the actual gate collision pays out.
+function fuseWindow(r,level){
+ const jump=r.i===1?1.04:.86;
+ const v=Math.max(courses[level][2],r.v);
+ const base=courses[level][2],t=.79*jump,brake=base*1.25;
+ const slowing=Math.min(t,(v-base)/brake);
+ return [1+v*jump*.16,1+base*t+(v-base)*slowing-.5*brake*slowing*slowing];
+}
+function dropFuse(r){
+ r.fuseEnd=0;r.fuseLane=-1;r.fuseJump=false;
+}
 function takeoff(r,ramp){
+ if(r.fuseEnd)r.fuseJump=true;
  r.air=r.jump=(r.i===1?1.04:.86)+(ramp?.5:0);
  r.ramp=ramp;r.cleared=false;r.trick=0;r.spin=0;
 }
@@ -131,6 +153,10 @@ function award(r,kind,value,fx){
  if(old<100&&r.energy===100)fx?.('ready');
 }
 function collide(r,a,fx){
+ if(a.type===FUSE){
+  if(!r.air){r.fuseEnd=a.x+FUSE_LENGTH;r.fuseLane=a.l;r.fuseJump=false;fx?.('grind')}
+  return;
+ }
  if(a.type===SHIELD){r.shield=1;award(r,'shield',6,fx);return}
  if(a.type===MAGNET){r.magnet=8;award(r,'magnet',6,fx);return}
  if(a.type===RING||(a.type===TENTACLE&&r.strikes>=KRAKEN_HP)){r.rings++;award(r,'ring',12,fx);return}
@@ -142,10 +168,15 @@ function collide(r,a,fx){
   if(height(r)<.18){takeoff(r,true);fx?.('ramp')}
   return;
  }
+ const lit=a.type===GATE&&r.fuseEnd===a.x&&r.fuseLane===a.l&&r.fuseJump;
+ if(a.type===GATE)dropFuse(r);
  const clear=a.type!==BLOCK&&height(r)>=(a.type===CONE?.22:.35);
  if(clear||r.rush>0){
   if(clear){
    r.cleared=true;r.clears++;turbo(r);award(r,'clear',16,fx);
+   if(lit){
+    r.energy=100;r.style+=1500;r.fuses=(r.fuses||0)+1;r.fireworkTick=r.tick;fx?.('ignite');
+   }
   }else{
    r.smashes++;award(r,'smash',7,fx);
   }
@@ -168,9 +199,11 @@ function advance(r,to,layout,course,effect,pace=1){
  while(!r.done&&r.tick<to){
   r.tick++;
   r.l+=clamp(r.goal-r.l,-turn,turn);
+  if(r.fuseEnd&&(Math.floor(r.l+.500001)!==r.fuseLane||r.x>r.fuseEnd))dropFuse(r);
   for(const timer of ['hit','boost','land','rush','chain','magnet'])r[timer]=Math.max(0,r[timer]-dt);
   if(!r.chain)r.combo=0;
   if(r.air>0&&(r.air=Math.max(0,r.air-dt))===0){
+   if(r.fuseJump)dropFuse(r);
    r.land=.17;
    if(r.trick&&(r.ramp||r.cleared)){
     r.flips++;if(r.trick===2)r.perfects++;
@@ -181,6 +214,10 @@ function advance(r,to,layout,course,effect,pace=1){
   const target=speed*pace*(r.rush?1.68:r.boost?1.34:1);
   r.v+=clamp(target-r.v,-dt*speed*1.25,dt*speed*(r.rush?3:r.boost?1.9:r.i===0?1.5:.86));
   r.x+=dt*r.v;
+  if(effect&&r.fuseEnd&&!r.fuseJump){
+   const d=r.fuseEnd-r.x,far=fuseWindow(r,course)[1];
+   if(d<=far&&d+dt*r.v>far)effect('signal');
+  }
   while(r.index<layout.length){
    const a=layout[r.index];
    if(r.x<a.x-(a.type===RAMP?.15:a.type===RING?.4:1))break;
@@ -200,6 +237,10 @@ function driveRival(r,layout,level){
  if(r.done)return;
  const a=layout[r.index];
  if(!a)return;
+ if(r.fuseEnd&&!r.fuseJump){
+  if(r.fuseEnd-r.x<=1+r.v*.43&&r.hop)handleInput(r,0);
+  return;
+ }
  let distance=a.x-r.x;
  const speed=Math.max(courses[level][2],r.v);
  if(r.plan!==r.index&&distance<speed*.93){
@@ -212,7 +253,7 @@ function driveRival(r,layout,level){
     const same=rows.filter(o=>Math.abs(gateLane(o,at)-l)<.52);
     let score=(Math.random()-.5)*2-Math.abs(l-r.l)*.9;
     for(let obj of same){
-     score+=obj.type===SHIELD||obj.type===MAGNET?5:obj.type===TENTACLE&&r.strikes<KRAKEN_HP?3.8:obj.type===RAMP?4.6:obj.type===PAD?4:obj.type===RING?3:r.rush?3:obj.type===BLOCK?-15:-2;
+     score+=obj.type===FUSE?5.4:obj.type===SHIELD||obj.type===MAGNET?5:obj.type===TENTACLE&&r.strikes<KRAKEN_HP?3.8:obj.type===RAMP?4.6:obj.type===PAD?4:obj.type===RING?3:r.rush?3:obj.type===BLOCK?-15:-2;
     }
     if(score>top){top=score;target=l}
    }

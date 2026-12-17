@@ -127,7 +127,7 @@ function accept(n,s,sent){
    advance(fresh,at,objects,level);Object.assign(r,fresh);
   }else{
    const predicted=advance({...fresh},r.tick,objects,level);
-   if(predicted.strikes!==r.strikes||predicted.shield!==r.shield||Math.abs(predicted.magnet-r.magnet)>.08||Math.abs(predicted.x-r.x)>.25||predicted.goal!==r.goal||Math.abs(predicted.air-r.air)>.08||predicted.energy!==r.energy||predicted.trick!==r.trick||predicted.style!==r.style||Math.abs(predicted.rush-r.rush)>.08)Object.assign(r,predicted);
+   if(predicted.fuseEnd!==r.fuseEnd||predicted.fuseJump!==r.fuseJump||predicted.fuses!==r.fuses||predicted.strikes!==r.strikes||predicted.shield!==r.shield||Math.abs(predicted.magnet-r.magnet)>.08||Math.abs(predicted.x-r.x)>.25||predicted.goal!==r.goal||Math.abs(predicted.air-r.air)>.08||predicted.energy!==r.energy||predicted.trick!==r.trick||predicted.style!==r.style||Math.abs(predicted.rush-r.rush)>.08)Object.assign(r,predicted);
   }
  }
  group=group.filter(r=>!r.left);

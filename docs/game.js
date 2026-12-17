@@ -48,6 +48,7 @@ $('help').onclick=()=>{endTest();panel('<h2>How to play</h2><p class="hint">Firs
  '<div class="info"><b>Jump</b><span>Tap Jump or Space. Clear a hazard for the same turbo as a yellow pad. Teal ramps launch you.</span></div>'+
  '<div class="info"><b>Flip</b><span>Press again in the air over a hazard or ramp. Time it at the peak for extra charge.</span></div>'+
  '<div class="info"><b>Rush</b><span>Chain rings, clears and flips. When full, tap Rush or press Shift to blast through anything. Dodge tall red walls without Rush.</span></div>'+
+ '<div class="info"><b>Fuse Rail</b><span>Ride onto pink rails. Jump on green to clear the red gate for full Rush and 1,500 style. Steer off early to bail.</span></div>'+
  '<div class="info"><b>Gear</b><span>Blue shields absorb a hit. Pink magnets collect rings in nearby lanes for eight seconds.</span></div>'+
  '<div class="info"><b>Kraken</b><span>Jump or Rush through five tentacles to sink the Kraken and refill Rush. The unmarked lane is safe.</span></div>'+
  '<div class="info"><b>Coast Cup</b><span>Earn 10, 6, 3 or 1 point per race. Total time breaks ties.</span></div>'+
@@ -74,7 +75,7 @@ function say(t,ttl=.85,small=true){
 function raceStats(r,track){
  const old=Number(read('style'+track))||0;
  if(r.style>old)save('style'+track,r.style);
- return (track===3?'<p class="outcome">'+(r.strikes>=KRAKEN_HP?'Kraken defeated &nbsp; / &nbsp; 5,000 bonus style':r.strikes+' of 5 Kraken hits')+'</p>':'')+'<div class="stats"><span><b>'+r.clears+'</b>Clears</span><span><b>'+r.flips+'</b>'+(r.flips===1?'Flip':'Flips')+'</span><span><b>'+r.peak+'x</b>Top combo</span><span><b>'+r.smashes+'</b>'+(r.smashes===1?'Smash':'Smashes')+'</span><span><b>'+r.style+'</b>'+(r.style>old?'Best style':'Style')+'</span></div>';
+ return (track===3?'<p class="outcome">'+(r.strikes>=KRAKEN_HP?'Kraken defeated &nbsp; / &nbsp; 5,000 bonus style':r.strikes+' of 5 Kraken hits')+'</p>':r.fuses?'<p class="outcome">Fuse Rails cleared &nbsp; '+r.fuses+' &nbsp; / &nbsp; +'+(1500*r.fuses)+' style</p>':'')+'<div class="stats"><span><b>'+r.clears+'</b>Clears</span><span><b>'+r.flips+'</b>'+(r.flips===1?'Flip':'Flips')+'</span><span><b>'+r.peak+'x</b>Top combo</span><span><b>'+r.smashes+'</b>'+(r.smashes===1?'Smash':'Smashes')+'</span><span><b>'+r.style+'</b>'+(r.style>old?'Best style':'Style')+'</span></div>';
 }
 function start(num){
  startMusic();close();level=num;mode='count';clock=-2.4;elapsed=0;finishWait=0;particles=[];objects=generate(level,Math.random()*4294967296);flash=0;lastBeat=-1;
@@ -138,6 +139,11 @@ function burst(r,color,n){
 function raceEffect(kind){
  const r=player;
  switch(kind){
+ case 'grind':say('Fuse Rail!',.46);tone(185,.28,'triangle',.42,622);break;
+ case 'signal':tone(932,.13,'triangle',.44,1397);break;
+ case 'ignite':
+  burst(r,'#ff61ae',31);say('Full Rush! +1500',1.03);
+  [466,698,932,1175,1397].forEach((f,i)=>tone(f,.29,'triangle',.34,f*1.08,i*.084));break;
  case 'hit':flash=.22;burst(r,'#ff4915',20);say('Wipeout!',.55);tone(139,.32,'sawtooth',.34,28);break;
  case 'clear':case 'boost':burst(r,'#ffce16',14);say(kind==='clear'?'Jump turbo!':'Turbo!',.46);tone(180,.42,'sawtooth',.15,900);break;
  case 'land':burst(r,'#eacabd',5);tone(115,.095,'sine',.44,44);break;
@@ -152,7 +158,7 @@ function raceEffect(kind){
   burst(r,'#fee214',70);say('Kraken down!',1.42);
   [220,330,440,554,660,880].forEach((f,i)=>tone(f,.39,'triangle',.47,f*1.1,i*.1));break;
  case 'flip':case 'perfect':
-  burst(r,'#fff122',18);say(kind==='perfect'?'Perfect flip!':'Backflip!',.7);
+  burst(r,'#fff122',18);if(!r.fireworkTick||r.tick-r.fireworkTick>55)say(kind==='perfect'?'Perfect flip!':'Backflip!',.7);
   [523,659,784].forEach((f,i)=>tone(f,.17,'triangle',.38,f*1.17,.065*i));break;
  case 'ready':say('Rush ready!',.82);[523,784,1046].forEach((f,i)=>tone(f,.28,'square',.1,f,.09*i));break;
  case 'smash':burst(r,'#2afff5',24);tone(210,.18,'square',.22,50);say('Smash!',.42);break;
@@ -200,13 +206,17 @@ function hud(){
  $('rush').className=r.rush?'active':r.energy===100?'ready':'';
  setHudText('rushLabel',r.rush?'Rushing':r.energy===100?'Rush!':'Rush '+r.energy+'%');
  $('rush').disabled=!!r.rush||r.energy<100;
- setHudText('jump',trickOpen(r)?'Flip':'Jump');
+ const signal=jumpCue(r);
+ $('jump').classList.toggle('signal',signal);
+ setHudText('jump',trickOpen(r)?'Flip':signal?'Jump!':'Jump');
  $('jump').classList.toggle('peak',!!trickOpen(r)&&atPeak(r));
  $('combo').hidden=r.combo<2||!!r.done;
  if(r.combo>=2)setHudText('combo',r.combo+'x combo  /  '+r.style);
  let tip='';
  if(mode==='run'&&!r.done&&signTime<=0){
-  if(level===3&&r.strikes<KRAKEN_HP&&objects.some(a=>a.type===TENTACLE&&a.x-r.x>2&&a.x-r.x<42))tip='Jump or Rush the pink lanes';
+  if(onWire(r))tip=signal?'Jump now!':'Jump when the button turns green';
+  else if(objects.some(o=>o.type===FUSE&&o.x-r.x>0&&o.x-r.x<37))tip='Ride the pink rail or take the rings';
+  else if(level===3&&r.strikes<KRAKEN_HP&&objects.some(a=>a.type===TENTACLE&&a.x-r.x>2&&a.x-r.x<42))tip='Jump or Rush the pink lanes';
   else if(r.rush)tip='Smash through barriers';
   else if(trickOpen(r)&&(r.ramp||r.cleared))tip=atPeak(r)?'Flip now!':'Tap Jump again to flip';
   else if(!r.rushes&&r.energy===100)tip='Rush is ready';
@@ -335,6 +345,8 @@ function rider(r){
  if(x< -s||x>W+s)return;
  oval(x,y,s*.47,s*.08,'#120e28aa');
  if(me)oval(x,y+1,s*.39,s*.05,'#ffe32b');
+ y-=wireLift(r);
+ if(onWire(r))fuseSparks(r,x,y,s);
  y-=a*laneH*(r.ramp?1.43:r.i===1?1.04:.83);
  if(r.shield||r.magnet)powerField(r,x,y,s);
  if(r.rush){
@@ -369,9 +381,14 @@ function rider(r){
 }
 function draw(){
  if(!W)return;
- scenery();paintAlerts();
+ scenery();fireworks(player);paintAlerts();
  for(let i=0;i<4;i++){
-  for(let a of objects)if(a.x>=player.x-5&&a.x<=player.x+W/unit+5&&Math.round(gateLane(a,player.tick))===i)obstacle(a);
+  for(const a of objects){
+   if(a.x<player.x-FUSE_LENGTH-5||a.x>player.x+W/unit+5||Math.round(gateLane(a,player.tick))!==i)continue;
+   if(a.type===FUSE)drawWire(a);
+   else if(a.type===GATE)drawFuseGate(a);
+   else if(a.x>=player.x-5)obstacle(a);
+  }
   for(let r of group)if(r!==player&&Math.round(r.l)===i)rider(r);
  }
  rider(player);

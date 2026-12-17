@@ -34,6 +34,12 @@ Clear a cone, rail, rolling barrel or Kraken tentacle in your lane to get the sa
 
 Fastest time wins. Style points and your best combo are separate from the race order.
 
+## Fuse Rails
+
+On Golden Gate, Sunset Sprint and Midnight Mile, ride onto a pink rail or follow the safer ring trail two lanes away. The first rail starts 164 m into the race in the third lane from the top. Later rail locations vary. You can steer off before the red gate.
+
+Stay on the rail until the Jump button turns green, then tap it or press Space. Clearing the gate sets off fireworks, fills Rush and adds 1,500 style on top of the regular obstacle turbo. Spending a full Rush before the gate can give you room for the refill. A shield save or a ground smash protects you without earning the stunt. Jumping the gate without grinding earns the usual obstacle reward only.
+
 ## Gear and Kraken Bay
 
 - Steer into a blue shield to absorb one collision. Pick up a pink magnet to pull rings from adjacent lanes for eight seconds.
@@ -56,6 +62,7 @@ npm run validate
 node scripts/engine.test.mjs
 node scripts/rooms.test.mjs
 node scripts/audio.test.mjs
+node scripts/stunt.test.mjs
 ```
 
 ## Hosting

@@ -1,7 +1,7 @@
 'use strict';
 let cup=null;
 const places=[10,6,3,1];
-const trackDetails=['Ramps and barricades','Rolling barrels','Walls and neon lanes','Boss race  /  Land five hits'];
+const trackDetails=['Fuse Rails and ramps','Rolling barrels','Walls and neon lanes','Boss race  /  Land five hits'];
 function soloMenu(){
  endTest();wake();cup=null;
  let actions={back:close,series:()=>{

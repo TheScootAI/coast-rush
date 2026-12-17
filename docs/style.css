@@ -213,3 +213,4 @@ dialog{touch-action:pan-y}
  .routes .routeArt{min-height:46px;width:18%}
  .routes b{font-size:16px}.routes small,.route .record,#series span{font-size:13px}
 }
+#jump.signal,#jump.signal:hover{background:#3dffac;color:var(--ink);box-shadow:0 0 0 3px #fcfff6,0 0 24px #3dffac}
