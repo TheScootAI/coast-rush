@@ -7,7 +7,7 @@
 <title>Coast Rush</title>
 <link rel="preload" href="cover.webp" as="image">
 <link rel="preload" href="faces.webp" as="image">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <main id="stage">
@@ -29,6 +29,7 @@
 <div id="message" aria-live="polite"></div>
 <div id="status" role="status" hidden></div>
 <div id="combo" hidden></div>
+<div id="gear" hidden></div><div id="boss" hidden></div>
 <div id="coach" hidden></div>
 <div id="inputbar">
 <div class="steer"><button data-key="up">Up</button><button data-key="down">Down</button></div>
@@ -36,11 +37,16 @@
 <div class="steer"><button data-key="rush" id="rush"><span id="fuel"></span><span id="rushLabel">Rush 0%</span></button><button id="jump" data-key="jump">Jump</button></div>
 </div>
 </section>
-<nav><button class="minor" id="help">How to play</button><button class="minor" id="sound">Sound on</button></nav>
+<nav><button class="minor" id="help">How to play</button><div id="audioButtons"><button class="minor" id="test">Test sound</button><button class="minor" id="sound">Mute</button></div></nav>
+<div id="soundInfo" hidden role="status"></div>
+<audio id="music" src="coast.mp3" preload="auto" loop playsinline></audio>
 <dialog id="panel"><div id="content"></div></dialog>
 </main>
-<script src="engine.js?v=2"></script>
-<script src="game.js?v=2"></script>
-<script src="online.js?v=2"></script>
+<script src="engine.js?v=4"></script>
+<script src="sound.js?v=4"></script>
+<script src="bay.js?v=4"></script>
+<script src="cup.js?v=4"></script>
+<script src="game.js?v=4"></script>
+<script src="online.js?v=4"></script>
 </body>
 </html>

@@ -4,6 +4,12 @@
 
 Bobby, Ethan, Scott and Stephen race one-wheel boards along the San Francisco waterfront. Choose a rider, jump over barricades and hit the yellow pads for a speed boost.
 
+## Solo races and the Coast Cup
+
+Select **Solo Race** and choose any course, or enter **Coast Cup** to run all four. Each round pays 10, 6, 3 or 1 point in finish order. Ties go to the lowest total race time. A retry replaces the round. The cup lasts until you leave the series or reload. Your best times are saved on this device.
+
+On the rider screen, **Test sound** unmutes the game and plays a short chime and music sample. Use **Mute** on the rider screen or in the race menu to silence both.
+
 ## Playing with friends
 
 Choose **Race Friends**, then **Create Room**. Select a course and use **Copy Invite** to send the room link to the other riders. They can also enter the six-character code. Each guest chooses an available rider and presses **Ready**. The host starts the race when everyone is ready. Rooms support two to four players.
@@ -19,14 +25,20 @@ Use the up and down arrow keys to change lanes and Space to jump. On a phone, sw
 
 ## Tricks and Rush
 
-Every jump gives the same turbo boost as a yellow pad, including launches from teal ramps. Each new takeoff refreshes the timer. Scott gets 1.9 seconds of turbo and everyone else gets 1.4 seconds.
+Clear a cone, rail, rolling barrel or Kraken tentacle in your lane to get the same turbo as a yellow pad. The boost starts as you cross the hazard. Empty jumps, flips and ramp takeoffs alone give no turbo. Scott gets 1.9 seconds of turbo and everyone else gets 1.4 seconds.
 
 - Tap Jump or press Space again in the air to backflip. Land one after taking a ramp or clearing a hazard to earn charge. Time the second tap near the peak for extra charge.
-- Chain rings, pads and jumps within 3.6 seconds to build a combo. A collision breaks the chain.
+- Chain rings, pads and clean jumps within 3.6 seconds to build a combo. A collision breaks the chain.
 - When the meter fills, tap Rush or press Shift for 2.65 seconds of extra speed and protection. You can smash through walls during Rush.
 - Watch for rolling barrels on Sunset Sprint. On Midnight Mile, change lanes around the tall red walls or use Rush. A normal jump cannot clear them.
 
 Fastest time wins. Style points and your best combo are separate from the race order.
+
+## Gear and Kraken Bay
+
+- Steer into a blue shield to absorb one collision. Pick up a pink magnet to pull rings from adjacent lanes for eight seconds.
+- Kraken Bay has eight attacks. Pink lanes show where tentacles will strike. Take the clear lane to avoid a fight, or jump or Rush through a tentacle to score a hit. A shield alone will protect you without damaging the Kraken.
+- Five hits sink your Kraken, turn the remaining tentacles into rings, fill Rush and award 5,000 style points. Each rider fights their own Kraken. The first rider over the line still wins the race.
 
 ## Development
 
@@ -43,6 +55,7 @@ npm run build
 npm run validate
 node scripts/engine.test.mjs
 node scripts/rooms.test.mjs
+node scripts/audio.test.mjs
 ```
 
 ## Hosting

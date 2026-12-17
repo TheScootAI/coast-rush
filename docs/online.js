@@ -21,6 +21,7 @@ async function api(data){
  }finally{clearTimeout(timer)}
 }
 function onlinePrompt(code='',error=''){
+ endTest();
  if(net)return;
  if(code&&!error){
   panel('<h2>Join the race</h2><p class="hint">You’re invited to room</p><div class="share">'+clean(code)+'</div><p class="hint">Join to choose from the available riders.</p><button class="primary" id="join">Join room</button><button id="back" class="minor">Back</button>',{join:()=>connect('join',clean(code)),back:()=>{history.replaceState(null,'',base());close()}});
@@ -100,6 +101,7 @@ function accept(n,s,sent){
  const prevState=n.state;n.state=s;
  if(s.phase==='lobby'){
   if(prevState?.phase!=='lobby'){showStatus('');n.round=null;n.events=[];n.seq=0;n.version='';home();mode='lobby'}
+  if(s.me!==s.host&&!meIn(s).ready&&startedMusic)stopMusic();
   choose(s.me,true);lobby(s);return;
  }
  if(s.phase==='results'){
@@ -125,7 +127,7 @@ function accept(n,s,sent){
    advance(fresh,at,objects,level);Object.assign(r,fresh);
   }else{
    const predicted=advance({...fresh},r.tick,objects,level);
-   if(Math.abs(predicted.x-r.x)>.25||predicted.goal!==r.goal||Math.abs(predicted.air-r.air)>.08||predicted.energy!==r.energy||predicted.trick!==r.trick||predicted.style!==r.style||Math.abs(predicted.rush-r.rush)>.08)Object.assign(r,predicted);
+   if(predicted.strikes!==r.strikes||predicted.shield!==r.shield||Math.abs(predicted.magnet-r.magnet)>.08||Math.abs(predicted.x-r.x)>.25||predicted.goal!==r.goal||Math.abs(predicted.air-r.air)>.08||predicted.energy!==r.energy||predicted.trick!==r.trick||predicted.style!==r.style||Math.abs(predicted.rush-r.rush)>.08)Object.assign(r,predicted);
   }
  }
  group=group.filter(r=>!r.left);
@@ -148,7 +150,10 @@ function lobby(s){
   return '<button id="course'+i+'" class="'+(i===s.course?'active':'')+'" aria-pressed="'+(i===s.course)+'">'+name+'</button>';
  }).join('')+'</div>':'<p class="hint">'+courses[s.course][0]+' · '+courses[s.course][1]+' m</p>';
  const hint=isHost?(filled<2?'Invite at least one friend to start.':able?'Everyone is ready.':'Waiting for the other riders to get ready.'):me.ready?'Ready. Waiting for the host to start.':'Switch to an open rider or confirm your spot.';
- actions.go=isHost?()=>request('start'):()=>request('ready',{ready:!me.ready});
+ actions.go=()=>{
+  if(isHost||!me.ready)startMusic();else stopMusic();
+  if(isHost)request('start');else request('ready',{ready:!me.ready});
+ };
  panel('<div class="room"><h2>Race room</h2><div class="access"><span class="share" aria-label="Room code">'+s.code+'</span><button id="copy" class="minor">Copy invite</button></div>'+
  '<div>'+seats+'</div>'+track+'<p class="hint">'+hint+'</p><p id="msg" role="alert"></p><button id="go" class="primary" '+(isHost&&!able?'disabled':'')+'>'+(isHost?'Start race':me.ready?'Not ready':'Ready')+'</button><button id="leave" class="minor">Leave room</button></div>',actions);
 }
@@ -159,7 +164,7 @@ async function copyInvite(){
 }
 function beginRace(n,s){
  n.round=s.start;n.seq=meIn(s).seq;n.count=null;n.finished=false;n.events=[];n.version='race';
- close();choose(s.me,true);level=s.course;mode='count';elapsed=0;flash=0;signTime=0;particles=[];lastBeat=-1;
+ close();choose(s.me,true);level=s.course;mode='count';startMusic();elapsed=0;flash=0;signTime=0;particles=[];lastBeat=-1;
  objects=generate(level,s.seed);
  group=s.people.filter(p=>!p.left).map(p=>({...p.r}));player=group.find(r=>r.i===pick);
  $('home').hidden=true;$('race').hidden=false;$('pause').textContent='Menu';$('course').textContent=courses[level][0];
@@ -196,7 +201,7 @@ function onlineMenu(){
  panel('<h2>Online race</h2><p>Racing continues while this menu is open.</p><button class="primary" id="back">Keep racing</button><button class="minor" id="mute">'+sound()+'</button><button class="minor" id="exit">Leave room</button>',{back:close,mute:toggle,exit:leave});
 }
 function standings(s){
- mode='end';net.version='results';showStatus('');
+ mode='end';stopMusic();net.version='results';showStatus('');
  let list=s.people.slice().sort((a,b)=>(a.r.done||Infinity)-(b.r.done||Infinity)||a.i-b.i);
  let rank=list.findIndex(p=>p.i===s.me),isHost=s.host===s.me;
  const board=list.map((p,i)=>'<div class="row '+(p.i===s.me?'me':'')+'"><b>'+(p.r.done?i+1:'–')+'</b>'+face(p.i)+'<strong>'+crew[p.i][0]+'</strong>'+(p.r.done?time(p.r.done):'DNF')+'</div>').join('');

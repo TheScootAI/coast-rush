@@ -168,3 +168,48 @@ dialog{touch-action:pan-y}
  dialog:has(.stats) .minor{margin:0 4px;font-size:14px}
  dialog:has(.stats) .row{padding:2px 7px}
 }
+#audioButtons{display:flex;gap:10px}
+#soundInfo{position:absolute;bottom:max(1dvh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:white;font:16px Bar;padding:6px 14px;white-space:nowrap;pointer-events:none}
+@media(max-width:420px),(max-height:490px) and (orientation:landscape){
+ nav .minor{font-size:14px;padding:.6em .68em}
+ #audioButtons{gap:6px}
+ #soundInfo{font-size:14px;padding:3px 8px}
+}
+.routes #series,.route{display:flex;width:100%;align-items:center;color:white;font:19px Bar;letter-spacing:.03em;text-align:left;gap:12px;margin:8px auto;border:2px solid #494968;background:#22213c}
+.routes b{display:block;font:21px/1.15 Os;letter-spacing:.02em}
+.routes small{font-size:15px;color:#b5def0;letter-spacing:0;text-transform:none}
+.routes #series{background:linear-gradient(100deg,#ffed57,#ffb620);color:#161029;justify-content:space-between;transform:skew(-5deg);padding:12px;border-color:#fff779}
+#series span{font-size:15px;text-align:right;max-width:52%}
+.routeArt{width:23%;min-height:64px;align-self:stretch;background:center/cover;clip-path:polygon(0 0,100% 0,84% 100%,0 100%)}
+.map0{background-image:url(bay.webp)}.map1{background-image:url(pier.webp)}.map2{background-image:url(midnight.webp)}
+.map3{background-image:linear-gradient(0deg,#01998d94,#cb165a55),url(midnight.webp);background-position:80% 50%}
+.route .record{margin-left:auto;padding-right:10px;font-size:16px;white-space:nowrap;color:var(--gold)}
+.route:hover,.route:focus-visible{border-color:var(--gold);background:#363353}
+.routes #series:hover{filter:brightness(1.12)}
+.cupHead,.outcome{color:#61fee7;font:17px Bar;letter-spacing:.04em;text-transform:uppercase}
+#gear,#boss{position:absolute;right:3%;top:12%;background:var(--ink);padding:.34em .64em;transform:skew(-8deg);font:clamp(14px,2.1vmin,25px) Bar;letter-spacing:.045em;text-transform:uppercase;color:#91efff;pointer-events:none}
+#boss{top:23%;bottom:auto;color:#fff;background:#ac1a4b;box-shadow:0 3px #ffb049}
+@media(max-aspect-ratio:1/1){
+ #gear,#boss{top:33%;bottom:auto;right:4%}
+ #boss{right:auto;left:4%}
+ #combo{bottom:12.8dvh}
+ #coach,#message{top:max(26%,143px)}
+}
+@media(max-width:490px){
+ .routes .route{gap:7px}.routeArt{width:19%;min-height:57px}
+ .routes b{font-size:17px}.routes small,.route .record,#series span{font-size:13px}
+ .row{gap:6px;font-size:17px}.row b{font-size:17px}.row .face{width:31px;height:31px}
+ .stats{font-size:12px}
+ dialog .minor{margin-inline:3px;padding-inline:.65em}
+ .racePick{display:grid;grid-template-columns:1fr 1fr}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #gear{top:17%}#boss{top:26%;bottom:auto}
+ dialog:has(.routes){max-width:620px;max-height:94dvh;padding:8px 15px}
+ .routes{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px 10px}
+ .routes h2{font-size:25px;margin:0}
+ .routes .route,.routes #series{margin:0;gap:6px}
+ .routes #series{padding:6px}.routes .minor{grid-column:span 2;margin:0 auto}
+ .routes .routeArt{min-height:46px;width:18%}
+ .routes b{font-size:16px}.routes small,.route .record,#series span{font-size:13px}
+}

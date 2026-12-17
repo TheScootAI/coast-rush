@@ -86,7 +86,7 @@ async function race(request,db){
   if(action==='reset'&&room.phase==='results'){
    room.people=room.people.filter(p=>!p.left);
    for(let p of room.people){p.r=null;p.ready=false;p.seq=0}
-   room.phase='lobby';room.course=(room.course+1)%3;
+   room.phase='lobby';room.course=(room.course+1)%courses.length;
   }
   if(room.phase==='lobby'){
    if(action==='pick'&&valid(b.i)&&me.i!==b.i){
@@ -120,6 +120,21 @@ function data(base64){
  for(let i=0;i<a.length;i++)a[i]=str.charCodeAt(i);
  return a;
 }
+// Safari can ask for the first two bytes before it requests a media stream.
+function streamMusic(request,file){
+ const bytes=data(file[1]),size=bytes.length;
+ const headers={'Content-Type':file[0],'Accept-Ranges':'bytes','Cache-Control':'public, max-age=86400'};
+ const range=request.headers.get('range')?.match(/^bytes=(\d*)-(\d*)$/);
+ let start=0,end=size-1;
+ if(range){
+  start=range[1]?Number(range[1]):Math.max(0,size-Number(range[2]));
+  if(range[1]&&range[2])end=Math.min(end,Number(range[2]));
+  if(start>end)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size}});
+  headers['Content-Range']='bytes '+start+'-'+end+'/'+size;
+ }
+ headers['Content-Length']=String(end-start+1);
+ return new Response(request.method==='HEAD'?null:bytes.subarray(start,end+1),{headers,status:range?206:200});
+}
 export default {
  async fetch(request,env){
   let path=new URL(request.url).pathname;
@@ -134,6 +149,7 @@ export default {
   }
   let file=assets[path==='/'?'/index.html':path];
   if(!file)return new Response('Not found',{status:404});
+  if(file[0]==='audio/mpeg')return streamMusic(request,file);
   return new Response(data(file[1]),{headers:{'content-type':file[0],'cache-control':file[0].startsWith('image')?'public, max-age=86400':'no-cache','referrer-policy':'no-referrer'}});
  }
 }

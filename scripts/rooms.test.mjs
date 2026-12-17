@@ -16,7 +16,7 @@ assert.equal(new Set(l.people.map(p=>p.i)).size,4);
 assert(!JSON.stringify(l).includes('0'.repeat(32)));
 await send(4,'join',{},409);await send(0,'start',{},409);
 await send(1,'start',{},409);await send(1,'pick',{i:2},409);
-for(let course=0;course<3;course++){
+for(let course=0;course<4;course++){
  await send(0,'course',{course});
  await Promise.all(riders.slice(1).map(i=>send(i,'ready',{ready:true})));
  const {start,seed}=await send(0,'start');
@@ -53,19 +53,38 @@ const other=await cross('https://other.invalid');
 assert.equal(other.status,400);
 assert(!other.headers.has('access-control-allow-origin'));
 console.log('Pages and original clients share rooms. Only the configured Pages origin has cross-origin access.');
-// Exercise pad and jump equivalence through actual Worker input processing.
+// Exercise empty jumps and an opening ramp and rail through the Worker.
 code=(await send(0,'create')).code;
 await send(1,'join');
 await send(1,'ready',{ready:true});
 const onlineStart=(await send(0,'start')).start;
 now=onlineStart+100;
 const jumped=await send(0,'sync',{start:onlineStart,events:[[1,0,0]]});
-assert(jumped.people[0].r.air>0 && jumped.people[0].r.boost>1.7);
+assert(jumped.people[0].r.air>0);
+assert.equal(jumped.people[0].r.boost,0);
 now=onlineStart+410;
 const trick=await send(0,'sync',{start:onlineStart,events:[[2,24,0]]});
 assert.equal(trick.people[0].r.trick,2);
+assert.equal(trick.people[0].r.boost,0);
+let rampBoost, cleared=false;
+for(let ms=3000;ms<=6000;ms+=50){
+ now=onlineStart+ms;
+ const {people}=await send(0,'sync',{start:onlineStart});
+ const r=people[0].r;
+ assert.equal(r.l,2);
+ if(r.ramp&&r.x<75){
+  rampBoost=r.boost;
+ }
+ if(r.x>=75){
+  assert.notEqual(rampBoost,undefined);
+  assert(r.ramp&&r.cleared&&r.boost>rampBoost);
+  cleared=true;
+  break;
+ }
+}
+assert(cleared);
 let seen=2,used=false;
-for(let j=1;j<=105;j++){
+for(let j=Math.floor((now-onlineStart)/500)+1;j<=105;j++){
  now=onlineStart+j*500;
  if(j%10===0)await send(1);
  let snap=await send(0);

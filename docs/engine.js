@@ -1,9 +1,10 @@
-const courses=[['Golden Gate',1000,17],['Sunset Sprint',1250,19],['Midnight Mile',1609,21]];
+const courses=[['Golden Gate',1000,17],['Sunset Sprint',1250,19],['Midnight Mile',1609,21],['Kraken Bay',1400,21]];
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const height=r=>r.air>0?4*(r.air/r.jump)*(1-r.air/r.jump):0;
 const hz=60;
-const PAD=0,CONE=1,RAIL=2,RING=3,RAMP=4,BARREL=5,BLOCK=6;
-const isHazard=type=>type===CONE||type===RAIL||type===BARREL||type===BLOCK;
+const PAD=0,CONE=1,RAIL=2,RING=3,RAMP=4,BARREL=5,BLOCK=6,TENTACLE=7,SHIELD=8,MAGNET=9;
+const KRAKEN_HP=5;
+const isHazard=type=>type===CONE||type===RAIL||type===BARREL||type===BLOCK||type===TENTACLE;
 const gateLane=(a,tick)=>a.type===BARREL?a.l+.5+.5*Math.sin(a.phase+tick*.053):a.l;
 function generate(level,seed){
  const rand=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(n*seed/4294967296)};
@@ -17,8 +18,31 @@ function generate(level,seed){
  for(let l=0;l<4;l++)place(63,l,l===1||l===2?RAMP:PAD);
  for(let l=0;l<4;l++)place(76,l,RAIL);
  for(let l=0;l<4;l++)place(106,l,RING);
+ // Choose protection or an eight-second ring magnet before the next section.
+ function fork(x){
+  const side=rand(2)*2;
+  place(x,side,SHIELD);place(x,side^2,MAGNET);
+  place(x,side+1,RING);place(x,(side^2)+1,RING);
+ }
+ if(level===3){
+  // Eight waves, always with an escape lane and a chance to strike back.
+  for(let n=0;n<8;n++){
+   const x=207+n*153,safe=rand(4),attack=(safe+1+rand(3))%4;
+   if(n%2===0)fork(x-63);
+   else {trail(x-66,safe);place(x-66,attack,PAD)}
+   place(x-40,attack,RING);
+   if(n%3===0)place(x-13,attack,RAMP);
+   for(let l=0;l<4;l++)place(x,l,l===safe?RING:TENTACLE);
+   for(let j=0;j<4;j++)place(x+16+7*j,(attack+(j>1?1:0))%4,RING);
+   const gap=rand(4);
+   for(let l=0;l<4;l++)place(x+58,l,l===gap?PAD:l===(gap^1)?RAIL:n%2?BLOCK:CONE);
+  }
+  for(let l=0;l<4;l++)place(end-18,l,RAIL);
+  return out.sort((a,b)=>a.x-b.x);
+ }
  let previous=2;
  for(let n=0,x=134;x<end-48;n++){
+  if(n%6===0&&x<end-96){fork(x);x+=30}
   let line=(previous+1+rand(3))%4,other=(line+2)%4;
   const kind=(n+level)%6;
   if(kind===0){
@@ -72,14 +96,13 @@ function generate(level,seed){
 function newRider(i){
  return {i,l:i,goal:i,x:0,v:0,tick:0,air:0,jump:0,boost:0,hit:0,land:0,index:0,done:0,
   energy:0,rush:0,trick:0,spin:0,ramp:false,cleared:false,combo:0,chain:0,peak:0,
-  rings:0,flips:0,perfects:0,smashes:0,rushes:0,style:0};
+  shield:0,magnet:0,strikes:0,lastStrike:0,clears:0,rings:0,flips:0,perfects:0,smashes:0,rushes:0,style:0};
 }
 function turbo(r){
  r.boost=r.i===2?1.9:1.4;
  r.hit=0;
 }
 function takeoff(r,ramp){
- turbo(r);
  r.air=r.jump=(r.i===1?1.04:.86)+(ramp?.5:0);
  r.ramp=ramp;r.cleared=false;r.trick=0;r.spin=0;
 }
@@ -108,7 +131,9 @@ function award(r,kind,value,fx){
  if(old<100&&r.energy===100)fx?.('ready');
 }
 function collide(r,a,fx){
- if(a.type===RING){r.rings++;award(r,'ring',12,fx);return}
+ if(a.type===SHIELD){r.shield=1;award(r,'shield',6,fx);return}
+ if(a.type===MAGNET){r.magnet=8;award(r,'magnet',6,fx);return}
+ if(a.type===RING||(a.type===TENTACLE&&r.strikes>=KRAKEN_HP)){r.rings++;award(r,'ring',12,fx);return}
  if(a.type===PAD){
   if(height(r)<.12){turbo(r);award(r,'boost',9,fx)}
   return;
@@ -117,10 +142,22 @@ function collide(r,a,fx){
   if(height(r)<.18){takeoff(r,true);fx?.('ramp')}
   return;
  }
- if(r.rush>0){r.smashes++;award(r,'smash',7,fx);return}
- if(a.type!==BLOCK&&height(r)>=(a.type===CONE?.22:.35)){
-  r.cleared=true;award(r,'clear',16,fx);return;
+ const clear=a.type!==BLOCK&&height(r)>=(a.type===CONE?.22:.35);
+ if(clear||r.rush>0){
+  if(clear){
+   r.cleared=true;r.clears++;turbo(r);award(r,'clear',16,fx);
+  }else{
+   r.smashes++;award(r,'smash',7,fx);
+  }
+  if(a.type===TENTACLE){
+   r.lastStrike=r.tick;r.strikes++;
+   if(r.strikes===KRAKEN_HP){
+    r.energy=100;r.style+=5000;fx?.('defeat');
+   }else fx?.('strike');
+  }
+  return;
  }
+ if(r.shield){r.shield=0;fx?.('save');return}
  r.v*=r.i===0?.61:.34;r.hit=.55;r.boost=0;r.chain=r.combo=0;
  r.air=0;r.trick=0;r.ramp=false;r.cleared=false;
  fx?.('hit');
@@ -131,7 +168,7 @@ function advance(r,to,layout,course,effect,pace=1){
  while(!r.done&&r.tick<to){
   r.tick++;
   r.l+=clamp(r.goal-r.l,-turn,turn);
-  for(const timer of ['hit','boost','land','rush','chain'])r[timer]=Math.max(0,r[timer]-dt);
+  for(const timer of ['hit','boost','land','rush','chain','magnet'])r[timer]=Math.max(0,r[timer]-dt);
   if(!r.chain)r.combo=0;
   if(r.air>0&&(r.air=Math.max(0,r.air-dt))===0){
    r.land=.17;
@@ -148,7 +185,10 @@ function advance(r,to,layout,course,effect,pace=1){
    const a=layout[r.index];
    if(r.x<a.x-(a.type===RAMP?.15:a.type===RING?.4:1))break;
    r.index++;
-   if(Math.abs(gateLane(a,r.tick)-r.l)<=.5)collide(r,a,effect);
+   const lane=gateLane(a,r.tick);
+   const collected=r.magnet>0&&a.type===RING&&Math.abs(lane-r.l)<=1.51;
+   // A board exactly between lanes must never pay or collect twice for one row.
+   if(collected||(a.type===BARREL?Math.abs(lane-r.l)<=.5:Math.floor(r.l+.500001)===lane))collide(r,a,effect);
   }
   if(r.x>=length)r.done=r.tick/hz-(r.x-length)/r.v;
  }
@@ -172,7 +212,7 @@ function driveRival(r,layout,level){
     const same=rows.filter(o=>Math.abs(gateLane(o,at)-l)<.52);
     let score=(Math.random()-.5)*2-Math.abs(l-r.l)*.9;
     for(let obj of same){
-     score+=obj.type===RAMP?4.6:obj.type===PAD?4:obj.type===RING?3:r.rush?3:obj.type===BLOCK?-15:-2;
+     score+=obj.type===SHIELD||obj.type===MAGNET?5:obj.type===TENTACLE&&r.strikes<KRAKEN_HP?3.8:obj.type===RAMP?4.6:obj.type===PAD?4:obj.type===RING?3:r.rush?3:obj.type===BLOCK?-15:-2;
     }
     if(score>top){top=score;target=l}
    }

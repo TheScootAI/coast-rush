@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id), ctx=$('track').getContext('2d');
 const crew=[
  ['Bobby','Fast recovery','#22f2d8','Recovers speed faster after hitting an obstacle.'],
  ['Ethan','High jump','#58bdff','Stays airborne longer on each jump.'],
- ['Scott','Long boost','#ff783c','Gets extra time at top speed on each boost pad.'],
+ ['Scott','Long boost','#ff783c','Gets longer turbo from pads and clean obstacle jumps.'],
  ['Stephen','Quick carve','#c993ff','Switches lanes almost twice as fast.']
 ];
 
@@ -13,20 +13,8 @@ let pick=2,level=0,mode='home',muted=false,audio,master,clock,elapsed,player,gro
 function read(k){try{return localStorage.getItem('cr1'+k)}catch{}}
 function save(k,v){try{localStorage.setItem('cr1'+k,v)}catch{}}
 muted=read('mute')==='1';
-function wake(){
- try{
- if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();master=audio.createGain();master.connect(audio.destination);master.gain.value=muted?0:.33}
- if(audio.state==='suspended')audio.resume()
- }catch{}
-}
-function tone(f,t=.1,wave='triangle',v=.3,end=f,delay=0){
- if(muted||!audio||!master)return;
- const o=audio.createOscillator(),g=audio.createGain(),now=audio.currentTime+delay;
- o.type=wave;o.frequency.setValueAtTime(f,now);o.frequency.exponentialRampToValueAtTime(end,now+t);
- g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(v,now+.008);g.gain.exponentialRampToValueAtTime(.0001,now+t);
- o.connect(g);g.connect(master);o.start(now);o.stop(now+t+.02);
-}
 function music(){
+ if(muted||document.hidden||(!trackFailed&&!trackAudio.paused))return;
  let n=Math.floor(elapsed*8);if(n===lastBeat)return;lastBeat=n;
  let root=[110,87.31,130.81,98.0][(n>>4)%4];
  if(n%4===0)tone(145,.17,'sine',.37,36);
@@ -35,12 +23,7 @@ function music(){
  if(n%16===0||n%16===7||n%16===10)for(let f of [1,1.5,2])tone(root*f*2,.27,'sawtooth',.034);
  if(n%8===3||n%8===6||n%16===13)tone(root*[3,4,6,4,8,6,4,3][(n>>1)%8],.19,'triangle',.105);
 }
-function sound(){return muted?'Sound off':'Sound on'}
-function toggle(){
- muted=!muted;save('mute',+muted);wake();if(master)master.gain.value=muted?0:.33;
- $('sound').textContent=sound();if($('mute'))$('mute').textContent=sound();tone(650,.16);
-}
-$('sound').textContent=sound();$('sound').onclick=toggle;
+soundLabels();$('sound').onclick=toggle;$('test').onclick=testSound;
 function face(i){return '<span class="face" style="--px:'+(i%2*100)+'%;--py:'+(i>>1)*100+'%"></span>'}
 crew.forEach(([name,perk,c],i)=>{
  let el=document.createElement('button');el.className='card';el.style.setProperty('--accent',c);
@@ -60,30 +43,29 @@ function panel(html,actions){
  if(!$('panel').open)$('panel').showModal();
 }
 const close=()=>$('panel').close();
-$('help').onclick=()=>panel('<h2>How to play</h2><p class="hint">First across the line wins. Your board accelerates automatically.</p>'+
- '<div class="info"><b>Steer</b><span>Swipe or use Up and Down. Jumps and yellow pads give the same turbo boost.</span></div>'+
- '<div class="info"><b>Jump</b><span>Press Jump or Space to clear hazards. Teal ramps launch you.</span></div>'+
+$('help').onclick=()=>{endTest();panel('<h2>How to play</h2><p class="hint">First across the line wins. Your board accelerates automatically.</p>'+
+ '<div class="info"><b>Steer</b><span>Swipe vertically or use Up and Down. Choose a lane before the obstacle.</span></div>'+
+ '<div class="info"><b>Jump</b><span>Tap Jump or Space. Clear a hazard for the same turbo as a yellow pad. Teal ramps launch you.</span></div>'+
  '<div class="info"><b>Flip</b><span>Press again in the air over a hazard or ramp. Time it at the peak for extra charge.</span></div>'+
- '<div class="info"><b>Rush</b><span>Chain rings, jumps and flips. When full, tap Rush or press Shift to blast through anything. Dodge tall red walls without Rush.</span></div>'+
- '<div class="info"><b>'+crew[pick][0]+'</b><span>'+crew[pick][3]+'</span></div><button class="primary" id="back">Got it</button>',{back:close});
-function home(){close();mode='home';$('home').hidden=false;$('race').hidden=true;level=0;choose(pick,true)}
+ '<div class="info"><b>Rush</b><span>Chain rings, clears and flips. When full, tap Rush or press Shift to blast through anything. Dodge tall red walls without Rush.</span></div>'+
+ '<div class="info"><b>Gear</b><span>Blue shields absorb a hit. Pink magnets collect rings in nearby lanes for eight seconds.</span></div>'+
+ '<div class="info"><b>Kraken</b><span>Jump or Rush through five tentacles to sink the Kraken and refill Rush. The unmarked lane is safe.</span></div>'+
+ '<div class="info"><b>Coast Cup</b><span>Earn 10, 6, 3 or 1 point per race. Total time breaks ties.</span></div>'+
+ '<div class="info"><b>'+crew[pick][0]+'</b><span>'+crew[pick][3]+'</span></div><button class="primary" id="back">Got it</button>',{back:close})};
+function home(){cup=null;stopMusic();close();mode='home';$('home').hidden=false;$('race').hidden=true;level=0;choose(pick,true)}
 let prev;
 function pause(){
  if(net)return onlineMenu();
  if(!['run','count'].includes(mode))return;
- prev=mode;mode='pause';panel('<h2>Paused</h2><p>Tap Jump twice to flip over a hazard. Rings and clean jumps charge Rush. Use Shift or tap Rush to smash through obstacles.</p><button class="primary" id="resume">Resume</button><button class="minor" id="mute">'+sound()+'</button><button class="minor" id="again">Restart</button><br><button class="minor" id="exit">Choose rider</button>',{resume,exit:home,mute:toggle,again:()=>start(level)});
+ prev=mode;mode='pause';stopMusic();panel('<h2>Paused</h2><p>Tap Jump twice to flip over a hazard. Rings and clean jumps charge Rush. Use Shift or tap Rush to smash through obstacles.</p><button class="primary" id="resume">Resume</button><button class="minor" id="mute">'+sound()+'</button><button class="minor" id="again">Restart</button><br><button class="minor" id="exit">Choose rider</button>',{resume,exit:home,mute:toggle,again:()=>start(level)});
 }
-function resume(){wake();close();mode=prev;last=performance.now()}
+function resume(){startMusic();close();mode=prev;last=performance.now()}
 $('pause').onclick=pause;
 $('panel').oncancel=e=>{e.preventDefault();if(net){if(mode==='run'||mode==='count')close();return}if(mode==='pause')resume();else if(mode==='home')close();else home()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!net)pause()});
 function time(t){let f=Math.floor(t*100+.00001);return Math.floor(f/6000)+':'+String(Math.floor(f/100)%60).padStart(2,0)+'.'+String(f%100).padStart(2,0)}
 function results(){
- mode='end';let sorted=order(),rank=sorted.indexOf(player),old=Number(read('stunt'+level)),best=!old||old>player.done;
- if(best)save('stunt'+level,player.done);
- [392,493,587,784].forEach((f,i)=>tone(rank?f*.75:f,.4,'square',.12,rank?f*.75:f,.105*i));
- let board=sorted.map((r,i)=>'<div class="row '+(r===player?'me':'')+'"><b>'+(i+1)+'</b>'+face(r.i)+'<strong>'+crew[r.i][0]+'</strong>'+time(r.done||elapsed+(courses[level][1]-r.x)/Math.max(1,r.v))+'</div>').join('');
- panel('<h2>'+['Victory!','2nd place','3rd place','4th place'][rank]+'</h2><p>'+courses[level][0]+' &nbsp; / &nbsp; '+(best?'New best ':'Best ')+time(best?player.done:old)+'</p>'+raceStats(player,level)+board+'<button class="primary" id="next">'+(level<2?'Next race':'Race again')+'</button>'+(level<2?'<button class="minor" id="again">Retry</button>':'')+'<button class="minor" id="exit">Choose rider</button>',{next:()=>start(Math.min(2,level+1)),exit:home,...(level<2?{again:()=>start(level)}:{})});
+ mode='end';stopMusic();finishSolo();
 }
 const order=()=>group.slice().sort((a,b)=>a.done&&b.done?a.done-b.done||a.i-b.i:b.x-a.x||a.i-b.i);
 function say(t,ttl=.85,small=true){
@@ -92,10 +74,10 @@ function say(t,ttl=.85,small=true){
 function raceStats(r,track){
  const old=Number(read('style'+track))||0;
  if(r.style>old)save('style'+track,r.style);
- return '<div class="stats"><span><b>'+r.flips+'</b>'+(r.flips===1?'Flip':'Flips')+'</span><span><b>'+r.peak+'x</b>Top combo</span><span><b>'+r.smashes+'</b>'+(r.smashes===1?'Smash':'Smashes')+'</span><span><b>'+r.style+'</b>'+(r.style>old?'Best style':'Style')+'</span></div>';
+ return (track===3?'<p class="outcome">'+(r.strikes>=KRAKEN_HP?'Kraken defeated &nbsp; / &nbsp; 5,000 bonus style':r.strikes+' of 5 Kraken hits')+'</p>':'')+'<div class="stats"><span><b>'+r.clears+'</b>Clears</span><span><b>'+r.flips+'</b>'+(r.flips===1?'Flip':'Flips')+'</span><span><b>'+r.peak+'x</b>Top combo</span><span><b>'+r.smashes+'</b>'+(r.smashes===1?'Smash':'Smashes')+'</span><span><b>'+r.style+'</b>'+(r.style>old?'Best style':'Style')+'</span></div>';
 }
 function start(num){
- wake();close();level=num;mode='count';clock=-2.4;elapsed=0;finishWait=0;particles=[];objects=generate(level,Math.random()*4294967296);flash=0;lastBeat=-1;
+ startMusic();close();level=num;mode='count';clock=-2.4;elapsed=0;finishWait=0;particles=[];objects=generate(level,Math.random()*4294967296);flash=0;lastBeat=-1;
  $('pause').textContent='Pause';crew.forEach((_,i)=>$('pin'+i).hidden=false);
  let lanes=[0,1,3];let skill=[.53,.75,.65].sort(()=>Math.random()-.5);
  group=crew.map((c,i)=>{
@@ -108,7 +90,7 @@ function start(num){
  group.forEach(r=>{let pin=$('pin'+r.i);pin.style.zIndex=r===player?5:1;pin.style.background=r===player?'#ffdf21':crew[r.i][2]});
  say('3',1,false);tone(440,.17,'square',.14);last=performance.now();size();hud();draw();
 }
-$('start').onclick=()=>start(0);
+$('start').onclick=soloMenu;
 function command(k){
  if(mode!=='run'||player.done)return;
  const key={up:-1,down:1,jump:0,rush:2}[k];
@@ -117,7 +99,7 @@ function command(k){
  if(net)queueMove(key);
  if(outcome==='turn')tone(300,.07,'triangle',.2,k==='up'?520:150);
  if(outcome==='jump'){
-  tone(250,.21,'triangle',.54,900);tone(180,.42,'sawtooth',.15,900);burst(player,'#ffce16',12);
+  tone(250,.21,'triangle',.54,900);burst(player,'#d8e6f5',4);
  }
  if(outcome==='flip')tone(560,.23,'triangle',.48,1350);
  if(outcome==='rush'){
@@ -140,7 +122,7 @@ window.addEventListener('keydown',e=>{
  if(mode==='home'){
  if(['ArrowRight','ArrowLeft','ArrowUp','ArrowDown'].includes(k)){
  e.preventDefault();choose(pick+({ArrowRight:1,ArrowLeft:-1,ArrowUp:-2,ArrowDown:2}[k]));$('cards').children[pick].focus()}
- if(k==='Enter'&&![$('help'),$('sound'),$('online')].includes(document.activeElement)){e.preventDefault();start(0)}
+ if(k==='Enter'&&![$('help'),$('sound'),$('test'),$('online')].includes(document.activeElement)){e.preventDefault();soloMenu()}
  return;
  }
  let action={ArrowUp:'up',ArrowDown:'down',KeyW:'up',KeyS:'down',Space:'jump',ShiftLeft:'rush',ShiftRight:'rush',KeyR:'rush'}[k];
@@ -157,11 +139,18 @@ function raceEffect(kind){
  const r=player;
  switch(kind){
  case 'hit':flash=.22;burst(r,'#ff4915',20);say('Wipeout!',.55);tone(139,.32,'sawtooth',.34,28);break;
- case 'boost':burst(r,'#ffce16',14);say('Boost!',.46);tone(180,.42,'sawtooth',.15,900);break;
+ case 'clear':case 'boost':burst(r,'#ffce16',14);say(kind==='clear'?'Jump turbo!':'Turbo!',.46);tone(180,.42,'sawtooth',.15,900);break;
  case 'land':burst(r,'#eacabd',5);tone(115,.095,'sine',.44,44);break;
- case 'ramp':burst(r,'#17f9da',12);tone(180,.42,'sawtooth',.15,900);tone(180,.29,'triangle',.45,700);break;
+ case 'ramp':burst(r,'#17f9da',12);tone(180,.29,'triangle',.45,700);break;
  case 'ring':burst(r,'#1efada',7);tone(660+[0,165,330,660][r.combo%4],.2,'triangle',.46);break;
- case 'clear':tone(550,.12,'triangle',.26,800);break;
+ case 'shield':case 'magnet':
+  burst(r,kind==='shield'?'#82c7ff':'#ff56b0',16);
+  say(kind==='shield'?'Shield up!':'Ring magnet!',.68);tone(430,.28,'sine',.65,1250);break;
+ case 'save':burst(r,'#8bcaff',30);say('Shield save!',.56);tone(890,.3,'triangle',.45,195);break;
+ case 'strike':burst(r,'#ff6065',22);say('Kraken hit!  '+r.strikes+' / 5',.75);tone(164,.26,'sawtooth',.23,45);break;
+ case 'defeat':
+  burst(r,'#fee214',70);say('Kraken down!',1.42);
+  [220,330,440,554,660,880].forEach((f,i)=>tone(f,.39,'triangle',.47,f*1.1,i*.1));break;
  case 'flip':case 'perfect':
   burst(r,'#fff122',18);say(kind==='perfect'?'Perfect flip!':'Backflip!',.7);
   [523,659,784].forEach((f,i)=>tone(f,.17,'triangle',.38,f*1.17,.065*i));break;
@@ -201,30 +190,39 @@ function update(dt){
  particles=particles.filter(p=>p.t>0);
  if(player.done){say('Finish!',1.2,false);tone(660,.4);burst(player,'#ffe000',60)}
 }
+function setHudText(id,text){
+ const el=$(id);if(el.textContent!==text)el.textContent=text;
+}
 function hud(){
  const r=player;
  const fuel=r.rush?r.rush/2.65*100:r.energy;
  $('fuel').style.width=fuel+'%';
  $('rush').className=r.rush?'active':r.energy===100?'ready':'';
- $('rushLabel').textContent=r.rush?'Rushing':r.energy===100?'Rush!':'Rush '+r.energy+'%';
+ setHudText('rushLabel',r.rush?'Rushing':r.energy===100?'Rush!':'Rush '+r.energy+'%');
  $('rush').disabled=!!r.rush||r.energy<100;
- $('jump').textContent=trickOpen(r)?'Flip':'Jump';
+ setHudText('jump',trickOpen(r)?'Flip':'Jump');
  $('jump').classList.toggle('peak',!!trickOpen(r)&&atPeak(r));
  $('combo').hidden=r.combo<2||!!r.done;
- if(r.combo>=2)$('combo').textContent=r.combo+'x combo  /  '+r.style;
+ if(r.combo>=2)setHudText('combo',r.combo+'x combo  /  '+r.style);
  let tip='';
- if(mode==='run'&&!r.done&&!signTime){
-  if(r.rush)tip='Smash through barriers';
+ if(mode==='run'&&!r.done&&signTime<=0){
+  if(level===3&&r.strikes<KRAKEN_HP&&objects.some(a=>a.type===TENTACLE&&a.x-r.x>2&&a.x-r.x<42))tip='Jump or Rush the pink lanes';
+  else if(r.rush)tip='Smash through barriers';
   else if(trickOpen(r)&&(r.ramp||r.cleared))tip=atPeak(r)?'Flip now!':'Tap Jump again to flip';
   else if(!r.rushes&&r.energy===100)tip='Rush is ready';
-  else if(r.x<27)tip=['Jump for turbo','Watch for rolling barrels','Dodge red walls or use Rush'][level];
+  else if(r.x<27)tip=['Clear a hazard for turbo','Watch for rolling barrels','Dodge red walls or use Rush','Hit five tentacles to sink it'][level];
   else if(r.x>32&&r.x<61)tip='Teal ramps launch you';
   else if(r.x>85&&r.x<124&&!r.flips)tip='Jump twice to flip over hazards';
-  else if(r.x>140&&r.x<186)tip='Collect rings to charge Rush';
+  else if(r.x>109&&r.x<136)tip='Blue shield or pink magnet';
+  else if(r.x>140&&r.x<186&&level!==3)tip='Collect rings to charge Rush';
   else if(r.x>courses[level][1]-105)tip='Final stretch';
  }
- $('coach').hidden=!tip;$('coach').textContent=tip;
+ $('coach').hidden=!tip;setHudText('coach',tip);
 
+ const gear=[r.shield?'Shield':'',r.magnet?'Magnet '+Math.ceil(r.magnet)+'s':''].filter(Boolean).join('  /  ');
+ $('gear').hidden=!gear;setHudText('gear',gear);
+ $('boss').hidden=level!==3;
+ if(level===3)setHudText('boss',r.strikes>=KRAKEN_HP?'Kraken down':'Kraken  '+r.strikes+' / '+KRAKEN_HP);
  let len=courses[level][1],d=Math.max(0,len-Math.floor(player.x));
  $('rank').textContent=['1st','2nd','3rd','4th'][order().indexOf(player)];
  $('timer').textContent=time(player.done||elapsed);$('distance').textContent=d+' m';
@@ -248,7 +246,7 @@ function label(msg,x,y,s,c,ink='#101126'){
 }
 const lineY=l=>topY+laneH*(l+.71),pos=x=>anchor+(x-player.x)*unit;
 function scenery(){
- let bay=views[level].naturalWidth?views[level]:views[0];
+ let back=views[Math.min(level,2)],bay=back.naturalWidth?back:views[0];
  let h=topY,w=Math.max(h*3,W*1.17),x=-(w-W)*(.08+.89*player.x/courses[level][1]);
  rect(0,0,W,h,'#f48a62');
  if(bay.naturalWidth){
@@ -258,7 +256,7 @@ function scenery(){
  let u=Math.min(laneH/75,W/560);
  for(let k=Math.floor(player.x/23)-1;k<player.x/23+W/(unit*16)+2;k++){
  let px=anchor+(k*23-player.x)*unit*.71;
- if(level===2||k%3===0||px<0||px>W+45)continue;
+ if(level>=2||k%3===0||px<0||px>W+45)continue;
  ctx.save();ctx.translate(px,h);ctx.scale(u*(k%2===0?1:-1),u*(k%2===0?1.1:.86));
  poly('#211936',-9,0,0,-90,16,-157,22,-157,13,-82,10,0);
  poly('#f78455',-9,0,0,-90,16,-157,5,-90,-5,0);
@@ -270,9 +268,10 @@ function scenery(){
  ctx.fill();ctx.restore()}
  ctx.restore();
  }
+ if(level===3)kraken();
  let b=topY+road;
  const asphalt=ctx.createLinearGradient(0,h,0,b);
- asphalt.addColorStop(0,level===2?'#21205a':level===1?'#793c61':'#584660');asphalt.addColorStop(1,level===2?'#101231':level===1?'#442342':'#303046');
+ asphalt.addColorStop(0,level===3?'#274a65':level===2?'#21205a':level===1?'#793c61':'#584660');asphalt.addColorStop(1,level===3?'#10142d':level===2?'#101231':level===1?'#442342':'#303046');
  rect(0,h,W,road,asphalt);rect(0,b,W,H-b,'#101126');
  let shift=player.x*unit;
  for(let xx=-(shift%(unit*6));xx<W;xx+=unit*6){
@@ -337,6 +336,7 @@ function rider(r){
  oval(x,y,s*.47,s*.08,'#120e28aa');
  if(me)oval(x,y+1,s*.39,s*.05,'#ffe32b');
  y-=a*laneH*(r.ramp?1.43:r.i===1?1.04:.83);
+ if(r.shield||r.magnet)powerField(r,x,y,s);
  if(r.rush){
   for(let j=0;j<8;j++){
    const yy=y-s*(.08+j*.1);
@@ -369,9 +369,9 @@ function rider(r){
 }
 function draw(){
  if(!W)return;
- scenery();
+ scenery();paintAlerts();
  for(let i=0;i<4;i++){
-  for(let a of objects)if(Math.round(gateLane(a,player.tick))===i)obstacle(a);
+  for(let a of objects)if(a.x>=player.x-5&&a.x<=player.x+W/unit+5&&Math.round(gateLane(a,player.tick))===i)obstacle(a);
   for(let r of group)if(r!==player&&Math.round(r.l)===i)rider(r);
  }
  rider(player);
@@ -394,9 +394,14 @@ window.addEventListener('resize',()=>{if(player&&!$('race').hidden){size();draw(
 requestAnimationFrame(frame);
 function drawSpecial(a,u){
  const ink='#141430';
- if(a.type===RING){
-  if(player.x>=a.x-.4&&Math.abs(player.l-a.l)<.55)return;
+ if(a.type===MAGNET||a.type===SHIELD){if(a.x>player.x+1)pickup(a);return}
+ if(a.type===TENTACLE&&player.strikes<KRAKEN_HP){tentacle(a);return}
+ if(a.type===RING||a.type===TENTACLE){
+  if(player.x>=a.x-.4&&Math.abs(player.l-a.l)<(player.magnet?1.52:.55))return;
   oval(0,2,14,4,'#17143499');
+  if(player.magnet&&a.x>player.x&&a.x-player.x<6&&Math.abs(a.l-player.l)<=1.51){
+   ctx.translate(0,(lineY(player.l)-lineY(a.l))*(1-(a.x-player.x)/6));
+  }
   ctx.translate(0,-17+3*Math.sin(elapsed*6+a.x));
   ctx.scale(.83+.17*Math.cos(elapsed*6+a.x),1);
   for(const [color,width] of [[ink,14],['#009ea7',10],['#52ffe9',7],['#e7ffff',2]]){
