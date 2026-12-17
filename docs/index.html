@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121329">
+<title>Coast Rush</title>
+<link rel="preload" href="cover.webp" as="image">
+<link rel="preload" href="faces.webp" as="image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+<section id="home" aria-label="Select a rider">
+<div class="lineup">
+<img class="logo" src="logo.svg" alt="Coast Rush">
+<h1>Choose your rider</h1>
+<div id="cards"></div>
+<div class="modes"><button class="primary" id="start">Solo race</button><button class="primary" id="online">Race friends</button></div>
+</div>
+</section>
+<section id="race" hidden>
+<canvas id="track" aria-label="Race to the right. Use up and down to change lanes and space to jump."></canvas>
+<div id="hud">
+<div id="standing"><b id="rank">1st</b><span id="timer">0:00.00</span></div>
+<div id="meter"><div class="meta"><span id="course"></span><span id="distance"></span></div><div id="progress"><div id="fill"></div></div></div>
+<button class="minor" id="pause">Pause</button>
+</div>
+<div id="message" aria-live="polite"></div>
+<div id="status" role="status" hidden></div>
+<div id="inputbar">
+<div class="steer"><button data-key="up">Up</button><button data-key="down">Down</button></div>
+<div class="keys">Up / Down <span>Change lanes</span> Space <span>Jump</span></div>
+<button data-key="jump">Jump</button>
+</div>
+</section>
+<nav><button class="minor" id="help">How to play</button><button class="minor" id="sound">Sound on</button></nav>
+<dialog id="panel"><div id="content"></div></dialog>
+</main>
+<script src="engine.js"></script>
+<script src="game.js"></script>
+<script src="online.js"></script>
+</body>
+</html>

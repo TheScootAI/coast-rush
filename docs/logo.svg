@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 864 190">
+<defs>
+<linearGradient id="ice" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".53" stop-color="#fffdfa"/><stop offset=".54" stop-color="#bce8ff"/><stop offset="1" stop-color="#f6fcff"/></linearGradient>
+<linearGradient id="fire" x2="0" y2="1"><stop stop-color="#fff555"/><stop offset=".50" stop-color="#ffda21"/><stop offset=".51" stop-color="#ffa419"/><stop offset="1" stop-color="#ff561c"/></linearGradient>
+<path id="C" d="M75 40H45V26H30V94H45V77H75V104L59 120H14L0 106V16L16 0H61L75 14Z"/>
+<path id="O" fill-rule="evenodd" d="M0 15L15 0H61L76 15V104L60 120H15L0 105ZM30 26V94H46V26Z"/>
+<path id="A" fill-rule="evenodd" d="M0 120L17 0H66L82 120H51L49 99H32L30 120ZM34 76H47L41 22Z"/>
+<path id="S" d="M74 36H45V24H29V43L62 55L74 68V105L59 120H14L0 106V84H29V96H45V76L12 64L0 51V15L15 0H60L74 14Z"/>
+<path id="T" d="M0 0H76V28H53V120H22V28H0Z"/>
+<path id="R" fill-rule="evenodd" d="M0 0H62L77 15V59L63 72L80 120H47L34 78H30V120H0ZM30 25V54H47V25Z"/>
+<path id="U" d="M0 0H31V94H46V0H77V104L61 120H15L0 105Z"/>
+<path id="H" d="M0 0H31V46H47V0H78V120H47V74H31V120H0Z"/>
+<g id="words">
+<g fill="url(#ice)"><use href="#C"/><use href="#O" x="81"/><use href="#A" x="160"/><use href="#S" x="245"/><use href="#T" x="323"/></g>
+<g fill="url(#fire)"><use href="#R" x="420"/><use href="#U" x="505"/><use href="#S" x="588"/><use href="#H" x="668"/></g>
+</g>
+</defs>
+<g transform="translate(93 32) skewY(-2) skewX(-14)" stroke-linejoin="round">
+<g stroke="#101027"><use href="#words" y="13" stroke-width="22"/><use href="#words" stroke-width="22"/></g>
+<use href="#words" y="10" stroke="#e03d30" stroke-width="4"/>
+<use href="#words" stroke="#101027" stroke-width="8" paint-order="stroke"/>
+<use href="#words" stroke="#fff" stroke-opacity=".45" stroke-width="1"/>
+<path d="M-77 23H15L10 36ZM-60 46H30L28 56ZM-47 66H15L13 74Z" fill="#101027"/>
+<path d="M-70 26H-1V31ZM-45 48H-1V52Z" fill="#fff"/>
+</g></svg>
