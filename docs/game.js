@@ -41,6 +41,7 @@ function panel(html,actions){
  $('content').innerHTML=html;
  for(let [id,fn] of Object.entries(actions))$(id).onclick=fn;
  if(!$('panel').open)$('panel').showModal();
+ $('panel').scrollTop=0;
 }
 const close=()=>$('panel').close();
 $('help').onclick=()=>{endTest();panel('<h2>How to play</h2><p class="hint">First across the line wins. Your board accelerates automatically.</p>'+
@@ -53,7 +54,7 @@ $('help').onclick=()=>{endTest();panel('<h2>How to play</h2><p class="hint">Firs
  '<div class="info"><b>Kraken</b><span>Jump or Rush through five tentacles to sink the Kraken and refill Rush. The unmarked lane is safe.</span></div>'+
  '<div class="info"><b>Coast Cup</b><span>Earn 10, 6, 3 or 1 point per race. Total time breaks ties.</span></div>'+
  '<div class="info"><b>'+crew[pick][0]+'</b><span>'+crew[pick][3]+'</span></div><button class="primary" id="back">Got it</button>',{back:close})};
-function home(){cup=null;stopMusic();close();mode='home';$('home').hidden=false;$('race').hidden=true;level=0;choose(pick,true)}
+function home(){cup=null;chase=null;stopMusic();close();mode='home';$('home').hidden=false;$('race').hidden=true;level=0;choose(pick,true)}
 let prev;
 function pause(){
  if(net)return onlineMenu();
@@ -66,7 +67,7 @@ $('panel').oncancel=e=>{e.preventDefault();if(net){if(mode==='run'||mode==='coun
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!net)pause()});
 function time(t){let f=Math.floor(t*100+.00001);return Math.floor(f/6000)+':'+String(Math.floor(f/100)%60).padStart(2,0)+'.'+String(f%100).padStart(2,0)}
 function results(){
- mode='end';stopMusic();finishSolo();
+ mode='end';stopMusic();if(chase)chaseResults();else finishSolo();
 }
 const order=()=>group.slice().sort((a,b)=>a.done&&b.done?a.done-b.done||a.i-b.i:b.x-a.x||a.i-b.i);
 function say(t,ttl=.85,small=true){
@@ -78,7 +79,8 @@ function raceStats(r,track){
  return (track===3?'<p class="outcome">'+(r.strikes>=KRAKEN_HP?'Kraken defeated &nbsp; / &nbsp; 5,000 bonus style':r.strikes+' of 5 Kraken hits')+'</p>':r.fuses?'<p class="outcome">Fuse Rails cleared &nbsp; '+r.fuses+' &nbsp; / &nbsp; +'+(1500*r.fuses)+' style</p>':'')+'<div class="stats"><span><b>'+r.clears+'</b>Clears</span><span><b>'+r.flips+'</b>'+(r.flips===1?'Flip':'Flips')+'</span><span><b>'+r.peak+'x</b>Top combo</span><span><b>'+r.smashes+'</b>'+(r.smashes===1?'Smash':'Smashes')+'</span><span><b>'+r.style+'</b>'+(r.style>old?'Best style':'Style')+'</span></div>';
 }
 function start(num){
- startMusic();close();level=num;mode='count';clock=-2.4;elapsed=0;finishWait=0;particles=[];objects=generate(level,Math.random()*4294967296);flash=0;lastBeat=-1;
+ if(chase&&chase.route.day!==dailyRoute().day){home();chaseMenu();return}
+ startMusic();close();level=num;mode='count';clock=-2.4;elapsed=0;finishWait=0;particles=[];objects=chase?chase.layout:generate(level,Math.random()*4294967296);flash=0;lastBeat=-1;
  $('pause').textContent='Pause';crew.forEach((_,i)=>$('pin'+i).hidden=false);
  let lanes=[0,1,3];let skill=[.53,.75,.65].sort(()=>Math.random()-.5);
  group=crew.map((c,i)=>{
@@ -86,6 +88,10 @@ function start(num){
   return {...newRider(i),x:[-1.2,-5,0,-4][l],l,goal:l,skill:i===pick?1:skill.pop()+level*.048,drift:Math.random()*6};
  });
  player=group[pick];player.x=0;
+ if(chase){
+  resetChase(chase);group=[player];
+  crew.forEach((_,i)=>$('pin'+i).hidden=i!==pick);
+ }
  $('home').hidden=true;$('race').hidden=false;
  $('course').textContent=courses[level][0];
  group.forEach(r=>{let pin=$('pin'+r.i);pin.style.zIndex=r===player?5:1;pin.style.background=r===player?'#ffdf21':crew[r.i][2]});
@@ -97,7 +103,7 @@ function command(k){
  const key={up:-1,down:1,jump:0,rush:2}[k];
  const outcome=handleInput(player,key);
  if(!outcome)return;
- if(net)queueMove(key);
+ if(net)queueMove(key);else if(chase)chase.events.push([player.tick,key]);
  if(outcome==='turn')tone(300,.07,'triangle',.2,k==='up'?520:150);
  if(outcome==='jump'){
   tone(250,.21,'triangle',.54,900);burst(player,'#d8e6f5',4);
@@ -167,6 +173,7 @@ function raceEffect(kind){
 function step(r,dt,silent){
  if(r.done)return;
  const target=Math.floor(elapsed*hz);
+ if(chase)return advanceChase(chase,r,target,silent?null:raceEffect);
  if(r===player)return advance(r,target,objects,level,silent?null:raceEffect);
  if(target<=r.tick)return;
  const gap=player.x-r.x;
@@ -234,7 +241,10 @@ function hud(){
  $('boss').hidden=level!==3;
  if(level===3)setHudText('boss',r.strikes>=KRAKEN_HP?'Kraken down':'Kraken  '+r.strikes+' / '+KRAKEN_HP);
  let len=courses[level][1],d=Math.max(0,len-Math.floor(player.x));
- $('rank').textContent=['1st','2nd','3rd','4th'][order().indexOf(player)];
+ $('standing').classList.toggle('chasing',!!chase);
+ $('ghostPin').hidden=$('delta').hidden=!chase;
+ if(chase)chaseHUD(chase,r);
+ else {$('rank').className='';$('rank').textContent=['1st','2nd','3rd','4th'][order().indexOf(player)];}
  $('timer').textContent=time(player.done||elapsed);$('distance').textContent=d+' m';
  $('fill').style.width=100*(1-d/len)+'%';
  for(let r of group)$('pin'+r.i).style.left=clamp(r.x/len*100,0,100)+'%';
@@ -389,6 +399,7 @@ function draw(){
    else if(a.type===GATE)drawFuseGate(a);
    else if(a.x>=player.x-5)obstacle(a);
   }
+  if(chase&&Math.round(chase.ghost.l)===i)drawGhost(chase);
   for(let r of group)if(r!==player&&Math.round(r.l)===i)rider(r);
  }
  rider(player);

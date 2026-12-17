@@ -3,8 +3,8 @@ let cup=null;
 const places=[10,6,3,1];
 const trackDetails=['Fuse Rails and ramps','Rolling barrels','Walls and neon lanes','Boss race  /  Land five hits'];
 function soloMenu(){
- endTest();wake();cup=null;
- let actions={back:close,series:()=>{
+ endTest();wake();cup=null;chase=null;
+ let actions={back:close,daily:chaseMenu,series:()=>{
   cup={points:[0,0,0,0],times:[0,0,0,0]};
   start(0);
  }};
@@ -13,7 +13,7 @@ function soloMenu(){
   const best=Number(read('bayTime'+i));
   return '<button class="route" id="go'+i+'"><span class="routeArt map'+i+'"></span><span><b>'+name+'</b><small>'+trackDetails[i]+'</small></span><span class="record">'+(best?time(best):d+' m')+'</span></button>';
  }).join('');
- panel('<div class="routes"><h2>Pick a race</h2><button id="series"><b>Coast Cup</b><span>All four races &nbsp; / &nbsp; Most points wins</span></button>'+rows+'<button class="minor" id="back">Back</button></div>',actions);
+ panel('<div class="routes"><h2>Pick a race</h2><button id="series"><b>Coast Cup</b><span>All four races &nbsp; / &nbsp; Most points wins</span></button><button id="daily"><b>Daily Chase</b><span>'+courses[dailyRoute().level][0]+' &nbsp; / &nbsp; Ghost race</span></button>'+rows+'<button class="minor" id="back">Back</button></div>',actions);
 }
 function addResults(sorted){
  const points=cup.points.slice(),times=cup.times.slice();

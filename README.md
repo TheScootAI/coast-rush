@@ -10,6 +10,14 @@ Select **Solo Race** and choose any course, or enter **Coast Cup** to run all fo
 
 On the rider screen, **Test sound** unmutes the game and plays a short chime and music sample. Use **Mute** on the rider screen or in the race menu to silence both.
 
+## Daily Chase
+
+Choose **Solo Race** and **Daily Chase**. Everyone gets the same layout until midnight Pacific. Finish the course, beat the pacer and complete the featured stunt. You can earn the three goals on separate attempts.
+
+Race the blue pacer first. After a finish, **Race my ghost** replays your fastest ride using the original rider and controls. Try spending Rush earlier or taking a different rail. Watch your lead at each quarter and check the finish screen for seconds gained or lost in each section. The regular jump rules still apply.
+
+Daily progress stays in this browser and is separate on each site. A slower run can earn a goal without replacing your ghost. Daily runs leave your standard course records alone.
+
 ## Playing with friends
 
 Choose **Race Friends**, then **Create Room**. Select a course and use **Copy Invite** to send the room link to the other riders. They can also enter the six-character code. Each guest chooses an available rider and presses **Ready**. The host starts the race when everyone is ready. Rooms support two to four players.
@@ -63,6 +71,7 @@ node scripts/engine.test.mjs
 node scripts/rooms.test.mjs
 node scripts/audio.test.mjs
 node scripts/stunt.test.mjs
+node scripts/ghost.test.mjs
 ```
 
 ## Hosting

@@ -214,3 +214,50 @@ dialog{touch-action:pan-y}
  .routes b{font-size:16px}.routes small,.route .record,#series span{font-size:13px}
 }
 #jump.signal,#jump.signal:hover{background:#3dffac;color:var(--ink);box-shadow:0 0 0 3px #fcfff6,0 0 24px #3dffac}
+/* Daily Chase */
+.routes #daily{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;background:linear-gradient(105deg,#80fffa,#2bd7d6);color:#101126;padding:12px;border:2px solid #b8fff8;transform:skew(-5deg)}
+.routes #daily:hover{filter:brightness(1.12)}
+#daily span{font-size:15px;max-width:53%;text-align:right}
+.chaseBanner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;background-size:cover;background-position:center;position:relative;isolation:isolate;text-transform:uppercase;transform:skew(-5deg);box-shadow:0 3px #51eee0}
+.chaseBanner:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0b0b26bd,#160b3140,#0a0d2dcc)}
+.chaseBanner b{font:clamp(22px,3.5vmin,34px) Os;text-shadow:1px 2px #101126}
+.chaseBanner span{font:17px Bar;letter-spacing:.03em}
+.chaseCard .hint{margin:14px 0;font-size:15px}
+.chaseGoals,.quarters,.chaseTimes{display:flex;gap:5px;margin:10px 0}
+.chaseGoals span,.quarters span,.chaseTimes span{flex:1;display:grid;align-content:center;gap:4px;font-size:17px;line-height:1.05;padding:9px 4px;text-transform:uppercase;background:#252440}
+.chaseGoals span{border-bottom:3px solid #716797}
+.chaseGoals .earned{background:#114843;border-color:#55ffcf}
+.chaseGoals small,.quarters small,.quarterTitle{font:14px Bar;color:#c4c6ee;letter-spacing:.055em;text-transform:uppercase}
+.chaseGoals .earned small,.chaseTimes b{color:#64ffe8}
+.chaseTimes span{font-size:14px;letter-spacing:.045em;background:none;padding:2px}
+.chaseTimes b,.quarters b{font:22px Os;letter-spacing:0}
+.chaseCard .minor{margin:7px 5px}
+#standing.chasing{display:grid;grid-template-columns:auto auto;gap:.16em .45em;align-items:center;font-size:clamp(14px,2vmin,21px)}
+.chasing #rank{font:1em Bar;margin:0}
+.chasing #timer{grid-column:1/-1;font:1.22em Os}
+#rank.gaining,.gaining{color:#69ffe1}
+#rank.trailing,.trailing{color:#ffaa9e}
+#ghostPin{position:absolute;top:50%;width:6px;height:20px;transform:translate(-50%,-50%) skew(-5deg);background:#72faff;border:1px solid #101126;z-index:6}
+#meter:has(#ghostPin:not([hidden])) #progress{background-image:repeating-linear-gradient(to right,transparent 0 calc(25% - 2px),#d6edf4 0 25%)}
+@media(max-width:490px){
+ .routes #daily{padding:9px 12px}
+ #daily span{font-size:13px}
+ .chaseGoals span{font-size:15px}
+ .chaseCard .hint{font-size:14px}
+ .chaseBanner{padding:10px}
+ .chaseTimes b,.quarters b{font-size:19px}
+}
+@media(max-height:530px) and (orientation:landscape){
+ .routes h2{grid-column:1/-1}
+ .routes #daily{padding:6px;margin:0;height:100%}
+ #daily span{font-size:13px}
+ dialog:has(.chaseCard){padding:9px 15px;max-width:min(94vw,570px);max-height:95dvh}
+ .chaseCard h2{font-size:24px;margin-bottom:4px}
+ .chaseCard .hint,.quarters,.chaseGoals,.chaseTimes{margin:6px 0;font-size:13px}
+ .chaseBanner{padding:3px 12px}.chaseBanner b{font-size:18px}
+ .chaseCard .primary,.chaseCard .minor{display:inline-flex;font-size:15px;margin:4px;padding:7px 11px}
+ .chaseGoals span,.quarters span,.chaseTimes span{padding:3px;font-size:14px}
+ .chaseGoals small,.quarters small,.quarterTitle{font-size:12px}
+ .chaseTimes span{display:block}.chaseTimes b,.quarters b{font-size:16px}
+ #standing.chasing{font-size:13px;gap:0 .35em}
+}

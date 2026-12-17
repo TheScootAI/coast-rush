@@ -7,7 +7,7 @@
 <title>Coast Rush</title>
 <link rel="preload" href="cover.webp" as="image">
 <link rel="preload" href="faces.webp" as="image">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <main id="stage">
@@ -22,8 +22,8 @@
 <section id="race" hidden>
 <canvas id="track" aria-label="Race to the right. Use up and down to change lanes and space to jump or flip. Press Shift for Rush."></canvas>
 <div id="hud">
-<div id="standing"><b id="rank">1st</b><span id="timer">0:00.00</span></div>
-<div id="meter"><div class="meta"><span id="course"></span><span id="distance"></span></div><div id="progress"><div id="fill"></div></div></div>
+<div id="standing"><b id="rank">1st</b><span id="delta" hidden></span><span id="timer">0:00.00</span></div>
+<div id="meter"><div class="meta"><span id="course"></span><span id="distance"></span></div><div id="progress"><div id="fill"></div><div id="ghostPin" hidden></div></div></div>
 <button class="minor" id="pause">Pause</button>
 </div>
 <div id="message" aria-live="polite"></div>
@@ -42,12 +42,13 @@
 <audio id="music" src="coast.mp3" preload="auto" loop playsinline></audio>
 <dialog id="panel"><div id="content"></div></dialog>
 </main>
-<script src="engine.js?v=5"></script>
-<script src="sound.js?v=5"></script>
-<script src="bay.js?v=5"></script>
-<script src="cup.js?v=5"></script>
-<script src="fuse.js?v=5"></script>
-<script src="game.js?v=5"></script>
-<script src="online.js?v=5"></script>
+<script src="engine.js?v=6"></script>
+<script src="sound.js?v=6"></script>
+<script src="bay.js?v=6"></script>
+<script src="ghost.js?v=6"></script>
+<script src="cup.js?v=6"></script>
+<script src="fuse.js?v=6"></script>
+<script src="game.js?v=6"></script>
+<script src="online.js?v=6"></script>
 </body>
 </html>
