@@ -125,7 +125,7 @@ function accept(n,s,sent){
    advance(fresh,at,objects,level);Object.assign(r,fresh);
   }else{
    const predicted=advance({...fresh},r.tick,objects,level);
-   if(Math.abs(predicted.x-r.x)>.25||predicted.goal!==r.goal||Math.abs(predicted.air-r.air)>.08)Object.assign(r,predicted);
+   if(Math.abs(predicted.x-r.x)>.25||predicted.goal!==r.goal||Math.abs(predicted.air-r.air)>.08||predicted.energy!==r.energy||predicted.trick!==r.trick||predicted.style!==r.style||Math.abs(predicted.rush-r.rush)>.08)Object.assign(r,predicted);
   }
  }
  group=group.filter(r=>!r.left);
@@ -170,7 +170,7 @@ function beginRace(n,s){
 }
 function queueMove(k){
  if(!net||!player||player.done)return;
- net.events.push([++net.seq,player.tick,k==='jump'?0:k==='up'?-1:1]);sync(net);
+ net.events.push([++net.seq,player.tick,k]);sync(net);
 }
 function onlineFrame(dt){
  const n=net,t=(secs()+n.offset-n.round)/1000;
@@ -183,11 +183,7 @@ function onlineFrame(dt){
  elapsed=t;flash-=dt;if(signTime>0&&(signTime-=dt)<=0)$('message').textContent='';
  if(!player.done)music();
  let tick=Math.floor(Math.min(t,150)*hz);
- for(let r of group)advance(r,tick,objects,level,r===player?function(kind){
-   if(kind==='hit'){flash=.22;burst(r,'#ff4915',20);say('Ouch!',.55);tone(139,.32,'sawtooth',.34,28)}
-   if(kind==='boost'){burst(r,'#ffce16',14);say('Boost!');tone(180,.42,'sawtooth',.17,900)}
-   if(kind==='land'){burst(r,'#eacabd',5);tone(115,.095,'sine',.44,44)}
- }:null);
+ for(let r of group)advance(r,tick,objects,level,r===player?raceEffect:null);
  for(let p of particles){p.y+=p.dy*dt;p.dy-=dt*5;p.x+=p.dx*dt;p.t-=dt}
  particles=particles.filter(p=>p.t>0);
  if(player.done){
@@ -204,7 +200,7 @@ function standings(s){
  let list=s.people.slice().sort((a,b)=>(a.r.done||Infinity)-(b.r.done||Infinity)||a.i-b.i);
  let rank=list.findIndex(p=>p.i===s.me),isHost=s.host===s.me;
  const board=list.map((p,i)=>'<div class="row '+(p.i===s.me?'me':'')+'"><b>'+(p.r.done?i+1:'–')+'</b>'+face(p.i)+'<strong>'+crew[p.i][0]+'</strong>'+(p.r.done?time(p.r.done):'DNF')+'</div>').join('');
- panel('<h2>'+['Victory!','2nd place','3rd place','4th place'][rank]+'</h2><p class="hint">'+courses[s.course][0]+' · Room '+s.code+'</p>'+board+(isHost?'<button class="primary" id="reset">Back to lobby</button>':'<p class="hint">Waiting for the host to return to the lobby.</p>')+'<p id="msg"></p><button class="minor" id="leave">Leave room</button>',{leave,...(isHost?{reset:()=>request('reset')}:{})});
+ panel('<h2>'+['Victory!','2nd place','3rd place','4th place'][rank]+'</h2><p class="hint">'+courses[s.course][0]+' · Room '+s.code+'</p>'+raceStats(meIn(s).r,s.course)+board+(isHost?'<button class="primary" id="reset">Back to lobby</button>':'<p class="hint">Waiting for the host to return to the lobby.</p>')+'<p id="msg"></p><button class="minor" id="leave">Leave room</button>',{leave,...(isHost?{reset:()=>request('reset')}:{})});
  [392,493,587,784].forEach((f,i)=>tone(rank?f*.75:f,.4,'square',.12,f,.105*i));
 }
 const invite=new URLSearchParams(location.search).get('room');

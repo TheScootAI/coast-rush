@@ -53,3 +53,30 @@ const other=await cross('https://other.invalid');
 assert.equal(other.status,400);
 assert(!other.headers.has('access-control-allow-origin'));
 console.log('Pages and original clients share rooms. Only the configured Pages origin has cross-origin access.');
+// Exercise pad and jump equivalence through actual Worker input processing.
+code=(await send(0,'create')).code;
+await send(1,'join');
+await send(1,'ready',{ready:true});
+const onlineStart=(await send(0,'start')).start;
+now=onlineStart+100;
+const jumped=await send(0,'sync',{start:onlineStart,events:[[1,0,0]]});
+assert(jumped.people[0].r.air>0 && jumped.people[0].r.boost>1.7);
+now=onlineStart+410;
+const trick=await send(0,'sync',{start:onlineStart,events:[[2,24,0]]});
+assert.equal(trick.people[0].r.trick,2);
+let seen=2,used=false;
+for(let j=1;j<=105;j++){
+ now=onlineStart+j*500;
+ if(j%10===0)await send(1);
+ let snap=await send(0);
+ const r=snap.people[0].r;
+ if(r.energy===100){
+  const pushed=await send(0,'sync',{start:onlineStart,events:[[++seen,r.tick,2]]});
+  assert(pushed.people[0].r.rush>0);
+  assert.equal((await send(1)).people[0].r.rushes,1);
+  used=true;break;
+ }
+ if(r.air===0)await send(0,'sync',{start:onlineStart,events:[[++seen,r.tick,0]]});
+}
+assert(used);console.log('Rush reproduced on remote board.');
+console.log('Online jump and flip accepted.');

@@ -125,3 +125,46 @@ dialog{touch-action:pan-y}
  .room .primary{display:inline-flex;margin:5px 10px 6px 0}
 }
 @media(max-width:360px){.seat{gap:5px;font-size:16px}.seat span:last-child{font-size:14px}.modes .primary{padding-inline:.68em}}
+#coach,#combo{position:absolute;font:clamp(15px,2.2vmin,26px)/1 Bar;letter-spacing:.04em;text-transform:uppercase;pointer-events:none;background:var(--ink);padding:.4em .8em}
+#coach{top:23%;left:50%;transform:translate(-50%,-50%) skew(-8deg);white-space:nowrap;border-bottom:3px solid #54ffec}
+#combo{left:3%;top:12%;color:var(--gold);transform:skew(-8deg)}
+#rush{position:relative;overflow:hidden;padding-inline:.4em;min-width:clamp(105px,13vw,188px);font-family:Bar;background:#192337;border-color:#42efda;color:white}
+#rush:disabled{opacity:1}
+#fuel{position:absolute;background:#147971;inset:0 auto 0 0;transition:width .13s;box-shadow:inset 0 -5px #2dedd7}
+#rushLabel{position:relative;z-index:1}
+#rush.ready,#rush.active{border-color:#c7fff7;color:#101126;box-shadow:0 0 15px #32efd68a;background:#7ffff1}
+#rush.ready #fuel,#rush.active #fuel{background:#38f5d8}
+#jump.peak{background:#fff8b7;border-color:#ffc325;box-shadow:0 0 20px #ffe300}
+.stats{display:flex;gap:2px;justify-content:space-around;background:#21213e;padding:9px 2px;font:14px Bar;text-transform:uppercase;margin:8px auto}
+.stats b{display:block;color:#58ffec;font:21px Os}
+.keys{font-size:clamp(14px,1.28vw,21px)}
+@media(max-width:1110px){.keys{display:none}}
+@media(max-width:600px){
+ #inputbar{left:4vw;right:4vw}
+ .steer{gap:1.4vw}
+ [data-key],#rush{min-width:0;width:18vw;padding:0;font-size:clamp(15px,4.6vw,20px);height:clamp(46px,7.6dvh,72px)}
+ #rush{width:26vw;letter-spacing:.015em}
+ #jump{width:21vw;min-width:0}
+}
+@media(max-aspect-ratio:1/1){
+ #combo{top:auto;bottom:13dvh;left:50%;transform:translateX(-50%) skew(-8deg);white-space:nowrap}
+ #coach{top:25%}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #inputbar{bottom:1dvh}
+ #combo{top:17%}
+ #coach{top:26%}
+ .stats{margin:2px;padding:3px}
+ .stats b{display:inline;margin-right:3px;font:15px Bar}
+ .stats span{font-size:13px}
+}
+#jump:hover,#jump:active{color:var(--ink)}
+#jump:hover{border-color:var(--ink);filter:brightness(1.08)}
+@media(max-height:520px) and (orientation:landscape){
+ dialog:has(.stats){max-width:min(96vw,590px);max-height:96dvh;padding:8px 18px}
+ dialog:has(.stats) h2{font-size:26px;margin-bottom:3px}
+ dialog:has(.stats) p{margin:3px auto}
+ dialog:has(.stats) .primary{display:inline-flex;margin:6px 9px 8px 0;font-size:18px}
+ dialog:has(.stats) .minor{margin:0 4px;font-size:14px}
+ dialog:has(.stats) .row{padding:2px 7px}
+}

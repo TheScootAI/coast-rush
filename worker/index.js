@@ -22,7 +22,7 @@ function tickRace(room,me,b,now){
  let layout=generate(room.course,room.seed);
  if(b.start===room.start&&Array.isArray(b.events)&&!me.left&&now>=room.start){
   for(let ev of b.events.slice(0,64)){
-   if(!Array.isArray(ev)||ev.length!==3||ev[0]!==me.seq+1||!Number.isSafeInteger(ev[1])||![-1,0,1].includes(ev[2]))continue;
+   if(!Array.isArray(ev)||ev.length!==3||ev[0]!==me.seq+1||!Number.isSafeInteger(ev[1])||![-1,0,1,2].includes(ev[2]))continue;
    let at=clamp(ev[1],Math.max(me.r.tick,t-hz*3),t);
    advance(me.r,at,layout,room.course);
    if(!me.r.done)handleInput(me.r,ev[2]);
